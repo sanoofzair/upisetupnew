@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clickable UPI Input</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    padding: 40px;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  .upi-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  input, a.upi-link {
+    flex: 1;
+    font-size: 16px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    text-decoration: none;
+    color: #000;
+    outline: none;
+  }
+
+  a.upi-link {
+    background: #eaffea;
+    color: #007a00;
+    font-weight: 600;
+    text-align: center;
+    display: block;
+  }
+
+  .reset-btn {
+    background: red;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+
+  .instructions {
+    background: #f5f5f5;
+    padding: 15px;
+    border-radius: 6px;
+    font-size: 14px;
+    margin-top: 20px;
+  }
+
+  .instructions h4 {
+    margin-top: 0;
+  }
+
+  .upi-app-list {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+
+  .upi-app {
+    background: white;
+    padding: 8px 12px;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<h3>Enter your UPI ID</h3>
+
+<div class="upi-box" id="upiBox">
+  <input type="text" id="upiInput" placeholder="example@okicici" />
+  <button class="reset-btn" id="resetBtn">Reset</button>
+</div>
+
+<div id="upiLinkContainer"></div>
+
+<div class="instructions">
+  <h4>How to use on iPhone:</h4>
+  <p>After entering your UPI ID, tap the link and select your preferred UPI app from the options that appear.</p>
+  <div class="upi-app-list">
+    <span class="upi-app">PhonePe</span>
+    <span class="upi-app">Google Pay</span>
+    <span class="upi-app">Paytm</span>
+    <span class="upi-app">BHIM</span>
+  </div>
+</div>
+
+<script>
+const upiBox = document.getElementById('upiBox');
+const upiInput = document.getElementById('upiInput');
+const resetBtn = document.getElementById('resetBtn');
+const upiLinkContainer = document.getElementById('upiLinkContainer');
+
+function createUPILink(upiId) {
+  // Clear previous content
+  upiLinkContainer.innerHTML = '';
+  
+  // Create the UPI link
+  const upiLink = document.createElement('a');
+  upiLink.href = `upi://pay?pa=${encodeURIComponent(upiId)}`;
+  upiLink.className = 'upi-link';
+  upiLink.textContent = `Pay to ${upiId}`;
+  upiLink.target = "_blank";
+  
+  // For iOS, we need to handle the case where upi:// doesn't work
+  // We'll add a fallback that opens the app store if the UPI app isn't installed
+  upiLink.addEventListener('click', function(e) {
+    // Check if we're on iOS
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    
+    if (isIOS) {
+      // Try to open the UPI URL
+      const startTime = Date.now();
+      const timeout = 500; // 500ms timeout
+      
+      // Open the UPI URL
+      window.location = `upi://pay?pa=${encodeURIComponent(upiId)}`;
+      
+      // If we're still on the page after the timeout, the UPI app likely isn't installed
+      setTimeout(function() {
+        if (Date.now() - startTime < timeout + 200) {
+          // Show instructions for installing a UPI app
+          alert('No UPI app detected. Please install PhonePe, Google Pay, Paytm, or any other UPI app from the App Store.');
+        }
+      }, timeout);
+      
+      e.preventDefault();
+    }
+  });
+  
+  upiLinkContainer.appendChild(upiLink);
+  
+  // Hide the input and show the link
+  upiInput.style.display = 'none';
+}
+
+function resetUPIInput() {
+  upiLinkContainer.innerHTML = '';
+  upiInput.style.display = 'block';
+  upiInput.value = '';
+  upiInput.focus();
+}
+
+upiInput.addEventListener('change', function() {
+  const upiId = upiInput.value.trim();
+  if (upiId && upiId.includes('@')) {
+    createUPILink(upiId);
+  } else if (upiId) {
+    alert('Please enter a valid UPI ID (e.g., example@okicici)');
+    upiInput.focus();
+  }
+});
+
+upiInput.addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') {
+    const upiId = upiInput.value.trim();
+    if (upiId && upiId.includes('@')) {
+      createUPILink(upiId);
+    } else if (upiId) {
+      alert('Please enter a valid UPI ID (e.g., example@okicici)');
+      upiInput.focus();
+    }
+  }
+});
+
+resetBtn.addEventListener('click', resetUPIInput);
+</script>
+
+</body>
+</html>
